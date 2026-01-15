@@ -1,25 +1,49 @@
-import { Injectable } from '@nestjs/common';
+import { Body, Injectable, Inject } from '@nestjs/common';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
+import { User } from './entities/user.entity';
+import * as bcrypt from 'bcrypt';
 
 @Injectable()
 export class UsersService {
+  constructor(
+    @Inject('USERS_REPOSITORY') private usersRepository: typeof User,
+  ) {}
 
+ async register(objectUser: CreateUserDto): Promise< |any> {
+    const bec = await bcrypt.hash(objectUser.password, 10)
+    objectUser.password = bec
+    return await this.usersRepository.create({...objectUser});
+  }
+
+  async findOne(id: string): Promise<User | null> {
+    return await this.usersRepository.findOne({ where: { id } });
+  }
+
+  async findOneusername(username: string): Promise<User | null> {
+    return await this.usersRepository.findOne({ where: { username } });
+  }
+
+  async getSoldiers() {
+    return await this.usersRepository.findAll<User>({
+      where: { role: 'soldier' },
+    });
+  }
   
-  create(createUserDto: CreateUserDto) {
-    return 'This action adds a new user';
+  // async getAll() {
+  //   return await this.usersRepository.findAll<User>({
+  //   });
+  // }
+
+  async getComanders() {
+    return await this.usersRepository.findAll<User>({
+      where: { role: 'comander' },
+    });
   }
 
-  findAll() {
-    return `This action returns all users`;
-  }
-
-  findOne(id: number) {
-    return `This action returns a #${id} user`;
-  }
-
-  update(id: number, updateUserDto: UpdateUserDto) {
-    return `This action updates a #${id} user`;
+  async update(userId: number, updateUserDto: UpdateUserDto) {
+    await this.usersRepository.update(updateUserDto, { where: { userId } });
+    return this.usersRepository.findOne({ where: { userId } });
   }
 
   remove(id: number) {
